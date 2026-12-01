@@ -88,9 +88,7 @@
 4. یک دستگاه اندروید وصل کنید یا Emulator را اجرا کنید.
 5. برنامه را اجرا کنید.
 
-**برای دانلود مستقیم، [فایل APK نسخهٔ ۱.۰ حسابک](https://github.com/Mahdyar-code/Hesabak/raw/refs/heads/master/apk_file/Hesabak.apk) را بگیرید.**
-
-همچنین می‌توانید APK را از [آخرین انتشار](https://github.com/Mahdyar-code/Hesabak/releases/latest) نصب کنید.
+**[دانلود مستقیم حسابک ۱.۱ برای اندروید (APK)](https://raw.githubusercontent.com/Mahdyar-code/Hesabak/master/apk_file/Hesabak1.1.apk)**
 
 ## 🔒 حریم خصوصی و امنیت
 
