@@ -13,7 +13,8 @@
         android:theme="@style/Theme.Hesabak">
         <activity
             android:name=".PinActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -33,6 +34,10 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ReportsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".SettingsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity

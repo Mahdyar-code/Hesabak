@@ -1,10 +1,9 @@
 
 package com.example.hesabak;
 
-import android.app.Activity;
 import android.os.Bundle;
 
-public class AboutActivity extends Activity {
+public class AboutActivity extends ThemedActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

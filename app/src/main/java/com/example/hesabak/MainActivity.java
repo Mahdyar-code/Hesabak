@@ -1,7 +1,6 @@
 
 package com.example.hesabak;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -12,11 +11,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import android.icu.util.Calendar;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ThemedActivity {
 
     TextView tvBalance, tvIncome, tvExpense, tvRemaining;
     LinearLayout recentTransactionsContainer;
@@ -27,6 +25,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        findViewById(R.id.btnSettings).setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
 
         dbHelper = new DatabaseHelper(this);
 
@@ -132,16 +132,13 @@ public class MainActivity extends Activity {
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = SolarDate.today();
         calendar.set(Calendar.DAY_OF_MONTH, 1);
 
-        SimpleDateFormat sdf =
-                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-
-        String startDate = sdf.format(calendar.getTime());
+        String startDate = SolarDate.toIso(calendar);
 
         calendar.add(Calendar.MONTH, 1);
-        String endDate = sdf.format(calendar.getTime());
+        String endDate = SolarDate.toIso(calendar);
 
         long totalIncome = getTotal(db, "income", null, null);
         long totalExpense = getTotal(db, "expense", null, null);
@@ -196,7 +193,7 @@ public class MainActivity extends Activity {
 
                 String sign = type.equals("income") ? "+ " : "- ";
 
-                item.setText(title + "\n" + date + "\n"
+                item.setText(title + "\n" + SolarDate.format(date) + "\n"
                         + sign + formatMoney(amount));
 
                 item.setTextSize(16);

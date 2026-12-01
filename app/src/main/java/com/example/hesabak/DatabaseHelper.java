@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "Hesabak.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -20,6 +20,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE settings (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "pin_hash TEXT NOT NULL, " +
+                "recovery_hash TEXT, " +
                 "created_at TEXT NOT NULL)");
 
         // جدول تراکنش‌ها
@@ -51,6 +52,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // تغییرات نسخه‌های بعدی دیتابیس را اینجا می‌نویسیم.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE settings ADD COLUMN recovery_hash TEXT");
+        }
     }
 }

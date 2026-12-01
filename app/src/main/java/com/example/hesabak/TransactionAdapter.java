@@ -95,7 +95,7 @@ public class TransactionAdapter
 
         holder.tvTitle.setText(item.title);
         holder.tvCategory.setText(item.category);
-        holder.tvDate.setText(item.date);
+        holder.tvDate.setText(SolarDate.format(item.date));
 
         boolean isIncome = item.type.equals("income");
 

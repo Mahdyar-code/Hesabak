@@ -1,8 +1,6 @@
 
 package com.example.hesabak;
 
-import android.app.Activity;
-import android.app.DatePickerDialog;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -19,7 +17,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
-public class TransactionActivity extends Activity {
+public class TransactionActivity extends ThemedActivity {
 
     EditText etAmount, etTitle, etNotes;
     RadioButton rbIncome, rbExpense;
@@ -85,7 +83,7 @@ public class TransactionActivity extends Activity {
         spCategory.setSelection(0);
 
         // Default date
-        tvDate.setText(sdf.format(selectedDate.getTime()));
+        tvDate.setText(SolarDate.format(sdf.format(selectedDate.getTime())));
 
         // Date picker
         tvDate.setOnClickListener(v -> showDatePicker());
@@ -137,10 +135,9 @@ public class TransactionActivity extends Activity {
 
                 try {
                     selectedDate.setTime(sdf.parse(date));
-                    tvDate.setText(date);
+                    tvDate.setText(SolarDate.format(date));
                 } catch (Exception e) {
-                    tvDate.setText(
-                            sdf.format(selectedDate.getTime()));
+                    tvDate.setText(SolarDate.format(sdf.format(selectedDate.getTime())));
                 }
 
             } else {
@@ -155,21 +152,12 @@ public class TransactionActivity extends Activity {
 
     private void showDatePicker() {
 
-        DatePickerDialog dialog = new DatePickerDialog(
-                this,
-                (view, year, month, day) -> {
-
-                    selectedDate.set(year, month, day);
-                    tvDate.setText(
-                            sdf.format(selectedDate.getTime())
-                    );
-                },
-                selectedDate.get(Calendar.YEAR),
-                selectedDate.get(Calendar.MONTH),
-                selectedDate.get(Calendar.DAY_OF_MONTH)
-        );
-
-        dialog.show();
+        SolarDate.pick(this, sdf.format(selectedDate.getTime()), date -> {
+            String[] parts = date.split("-");
+            selectedDate.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1,
+                    Integer.parseInt(parts[2]));
+            tvDate.setText(SolarDate.format(date));
+        });
     }
 
     private void saveTransaction() {

@@ -46,16 +46,15 @@
                     android:layout_marginTop="5dp"/>
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="49dp"
-                android:gravity="center"
-                android:text="HESABAK"
-                android:textSize="17sp"
-                android:paddingHorizontal="10dp"
-                android:textStyle="bold"
-                android:textColor="@color/primary"
-                android:background="@drawable/dashboard_card_bg"/>
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="تنظیمات"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/text_primary"
+              />
         </LinearLayout>
 
         <!-- BALANCE CARD -->
@@ -259,7 +258,7 @@
             android:layout_height="55dp"
             android:text="گزارش‌ها و تحلیل مالی"
             android:textSize="16sp"
-            android:textColor="@color/white"
+            android:textColor="@color/text_primary"
             android:background="@drawable/dashboard_button_bg"
             android:backgroundTint="@null"
             android:paddingHorizontal="20dp"

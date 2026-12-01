@@ -1,0 +1,612 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 3708554..bbca927 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -36,6 +36,10 @@
+             android:name=".ReportsActivity"
+             android:exported="false"
+             android:windowSoftInputMode="adjustResize" />
++        <activity
++            android:name=".SettingsActivity"
++            android:exported="false"
++            android:windowSoftInputMode="adjustResize" />
+         <activity
+             android:name=".AboutActivity"
+             android:exported="false"
+diff --git a/app/src/main/java/com/example/hesabak/AboutActivity.java b/app/src/main/java/com/example/hesabak/AboutActivity.java
+index deab598..f55db2c 100644
+--- a/app/src/main/java/com/example/hesabak/AboutActivity.java
++++ b/app/src/main/java/com/example/hesabak/AboutActivity.java
+@@ -1,10 +1,9 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.os.Bundle;
+ 
+-public class AboutActivity extends Activity {
++public class AboutActivity extends ThemedActivity {
+ 
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+diff --git a/app/src/main/java/com/example/hesabak/MainActivity.java b/app/src/main/java/com/example/hesabak/MainActivity.java
+index 709b1dc..b727e17 100644
+--- a/app/src/main/java/com/example/hesabak/MainActivity.java
++++ b/app/src/main/java/com/example/hesabak/MainActivity.java
+@@ -1,7 +1,6 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.content.Intent;
+ import android.database.Cursor;
+ import android.database.sqlite.SQLiteDatabase;
+@@ -15,7 +14,7 @@ import java.text.NumberFormat;
+ import android.icu.util.Calendar;
+ import java.util.Locale;
+ 
+-public class MainActivity extends Activity {
++public class MainActivity extends ThemedActivity {
+ 
+     TextView tvBalance, tvIncome, tvExpense, tvRemaining;
+     LinearLayout recentTransactionsContainer;
+@@ -26,6 +25,8 @@ public class MainActivity extends Activity {
+     protected void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+         setContentView(R.layout.activity_main);
++        findViewById(R.id.btnSettings).setOnClickListener(v ->
++                startActivity(new Intent(this, SettingsActivity.class)));
+ 
+         dbHelper = new DatabaseHelper(this);
+ 
+diff --git a/app/src/main/java/com/example/hesabak/PinActivity.java b/app/src/main/java/com/example/hesabak/PinActivity.java
+index 7cb0091..1f0c1eb 100644
+--- a/app/src/main/java/com/example/hesabak/PinActivity.java
++++ b/app/src/main/java/com/example/hesabak/PinActivity.java
+@@ -1,7 +1,6 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.ContentValues;
+ import android.content.Intent;
+@@ -24,11 +23,9 @@ import androidx.core.view.ViewCompat;
+ import androidx.core.view.WindowCompat;
+ import androidx.core.view.WindowInsetsCompat;
+ 
+-import java.security.SecureRandom;
+ import java.time.LocalDateTime;
+-import java.util.Locale;
+ 
+-public class PinActivity extends Activity {
++public class PinActivity extends ThemedActivity {
+ 
+     EditText etPin;
+     Button btnContinue;
+@@ -41,8 +38,11 @@ public class PinActivity extends Activity {
+         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+         setContentView(R.layout.activity_pin);
+         View scroll = findViewById(R.id.pinScroll);
+-        WindowCompat.getInsetsController(getWindow(), scroll).setAppearanceLightStatusBars(false);
+-        WindowCompat.getInsetsController(getWindow(), scroll).setAppearanceLightNavigationBars(false);
++        boolean light = (getResources().getConfiguration().uiMode
++                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
++                == android.content.res.Configuration.UI_MODE_NIGHT_NO;
++        WindowCompat.getInsetsController(getWindow(), scroll).setAppearanceLightStatusBars(light);
++        WindowCompat.getInsetsController(getWindow(), scroll).setAppearanceLightNavigationBars(light);
+         ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
+             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+@@ -214,31 +214,7 @@ public class PinActivity extends Activity {
+             return;
+         }
+ 
+-        SecureRandom random = new SecureRandom();
+-        String code = String.format(Locale.US, "%08d%08d",
+-                random.nextInt(100_000_000), random.nextInt(100_000_000));
+-
+-        AlertDialog dialog = new AlertDialog.Builder(this)
+-                .setTitle("کد بازیابی پین")
+-                .setMessage("این کد را در جای امن یادداشت کنید. اگر پین را فراموش کنید، برای تعیین پین جدید به این کد نیاز دارید. پس از ذخیره، کد دوباره نمایش داده نمی‌شود.\n\n"
+-                        + "\u2066" + code + "\u2069")
+-                .setPositiveButton("یادداشت کردم", null)
+-                .setNegativeButton("بعداً", (d, which) -> openMain())
+-                .create();
+-        dialog.show();
+-        secureDialog(dialog);
+-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+-            ContentValues values = new ContentValues();
+-            values.put("recovery_hash", PinSecurity.hashPin(code));
+-            int updated = dbHelper.getWritableDatabase().update(
+-                    "settings", values, "id = 1 AND recovery_hash IS NULL", null);
+-            if (updated != 1) {
+-                Toast.makeText(this, "ذخیرهٔ کد بازیابی انجام نشد", Toast.LENGTH_SHORT).show();
+-                return;
+-            }
+-            dialog.dismiss();
+-            openMain();
+-        });
++        RecoveryCodeDialog.show(this, dbHelper, null, this::openMain, this::openMain);
+     }
+ 
+     private void showResetDialog() {
+diff --git a/app/src/main/java/com/example/hesabak/RecoveryCodeDialog.java b/app/src/main/java/com/example/hesabak/RecoveryCodeDialog.java
+new file mode 100644
+index 0000000..9996131
+--- /dev/null
++++ b/app/src/main/java/com/example/hesabak/RecoveryCodeDialog.java
+@@ -0,0 +1,48 @@
++package com.example.hesabak;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.content.ContentValues;
++import android.view.WindowManager;
++import android.widget.Toast;
++
++import java.security.SecureRandom;
++import java.util.Locale;
++
++final class RecoveryCodeDialog {
++    private RecoveryCodeDialog() {}
++
++    static void show(Activity activity, DatabaseHelper dbHelper, String expectedPinHash,
++                     Runnable onSaved, Runnable onCancel) {
++        SecureRandom random = new SecureRandom();
++        String code = String.format(Locale.US, "%08d%08d",
++                random.nextInt(100_000_000), random.nextInt(100_000_000));
++
++        AlertDialog dialog = new AlertDialog.Builder(activity)
++                .setTitle("کد بازیابی پین")
++                .setMessage("این کد را در جای امن یادداشت کنید. اگر پین را فراموش کنید، برای تعیین پین جدید به این کد نیاز دارید. پس از ذخیره، کد دوباره نمایش داده نمی‌شود.\n\n"
++                        + "\u2066" + code + "\u2069")
++                .setPositiveButton("یادداشت کردم", null)
++                .setNegativeButton(expectedPinHash == null ? "بعداً" : "لغو",
++                        (d, which) -> onCancel.run())
++                .create();
++        dialog.show();
++        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
++        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
++            ContentValues values = new ContentValues();
++            values.put("recovery_hash", PinSecurity.hashPin(code));
++            int updated = expectedPinHash == null
++                    ? dbHelper.getWritableDatabase().update(
++                            "settings", values, "id = 1 AND recovery_hash IS NULL", null)
++                    : dbHelper.getWritableDatabase().update(
++                            "settings", values, "id = 1 AND pin_hash = ?",
++                            new String[]{expectedPinHash});
++            if (updated != 1) {
++                Toast.makeText(activity, "ذخیرهٔ کد بازیابی انجام نشد", Toast.LENGTH_SHORT).show();
++                return;
++            }
++            dialog.dismiss();
++            onSaved.run();
++        });
++    }
++}
+diff --git a/app/src/main/java/com/example/hesabak/ReportsActivity.java b/app/src/main/java/com/example/hesabak/ReportsActivity.java
+index d50bf1d..a478812 100644
+--- a/app/src/main/java/com/example/hesabak/ReportsActivity.java
++++ b/app/src/main/java/com/example/hesabak/ReportsActivity.java
+@@ -1,7 +1,6 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.database.Cursor;
+ import android.database.sqlite.SQLiteDatabase;
+ import android.os.Bundle;
+@@ -19,7 +18,7 @@ import java.text.NumberFormat;
+ import android.icu.util.Calendar;
+ import java.util.Locale;
+ 
+-public class ReportsActivity extends Activity {
++public class ReportsActivity extends ThemedActivity {
+ 
+     Spinner spReportPeriod;
+     TextView tvReportIncome, tvReportExpense;
+diff --git a/app/src/main/java/com/example/hesabak/SettingsActivity.java b/app/src/main/java/com/example/hesabak/SettingsActivity.java
+new file mode 100644
+index 0000000..9fdc583
+--- /dev/null
++++ b/app/src/main/java/com/example/hesabak/SettingsActivity.java
+@@ -0,0 +1,124 @@
++package com.example.hesabak;
++
++import android.app.AlertDialog;
++import android.content.ContentValues;
++import android.database.Cursor;
++import android.os.Bundle;
++import android.text.InputFilter;
++import android.text.InputType;
++import android.view.WindowManager;
++import android.widget.Button;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.Toast;
++
++public class SettingsActivity extends ThemedActivity {
++    private static final String[] THEMES = {"تیره", "روشن", "مطابق سیستم"};
++    private DatabaseHelper dbHelper;
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++        setContentView(R.layout.activity_settings);
++        dbHelper = new DatabaseHelper(this);
++
++        findViewById(R.id.settingsBack).setOnClickListener(v -> finish());
++        findViewById(R.id.settingsPin).setOnClickListener(v -> showPinDialog(true));
++        findViewById(R.id.settingsRecovery).setOnClickListener(v -> showPinDialog(false));
++        Button theme = findViewById(R.id.settingsTheme);
++        theme.setText("تم برنامه · " + THEMES[selectedTheme()]);
++        theme.setOnClickListener(v -> new AlertDialog.Builder(this)
++                .setTitle("تم برنامه")
++                .setSingleChoiceItems(THEMES, selectedTheme(), (dialog, selected) -> {
++                    dialog.dismiss();
++                    selectTheme(selected);
++                })
++                .setNegativeButton("لغو", null)
++                .show());
++    }
++
++    private void showPinDialog(boolean changePin) {
++        LinearLayout fields = new LinearLayout(this);
++        fields.setOrientation(LinearLayout.VERTICAL);
++        fields.setLayoutDirection(LinearLayout.LAYOUT_DIRECTION_RTL);
++        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
++        fields.setPadding(padding, 0, padding, 0);
++
++        EditText current = addPinField(fields, "پین فعلی");
++        EditText replacement = changePin ? addPinField(fields, "پین جدید") : null;
++        EditText confirmation = changePin ? addPinField(fields, "تکرار پین جدید") : null;
++
++        AlertDialog dialog = new AlertDialog.Builder(this)
++                .setTitle(changePin ? "تغییر پین" : "ساخت کد بازیابی تازه")
++                .setView(fields)
++                .setPositiveButton(changePin ? "ذخیره" : "ادامه", null)
++                .setNegativeButton("لغو", null)
++                .create();
++        dialog.show();
++        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
++        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
++            String entered = current.getText().toString();
++            String savedHash = readPinHash();
++            if (savedHash == null || !entered.matches("[0-9]{4}")
++                    || !PinSecurity.verifyPin(entered, savedHash)) {
++                current.setError("پین فعلی درست نیست");
++                return;
++            }
++
++            if (!changePin) {
++                dialog.dismiss();
++                RecoveryCodeDialog.show(this, dbHelper, savedHash,
++                        () -> showMessage("کد بازیابی تازه ذخیره شد"), () -> {});
++                return;
++            }
++
++            String newPin = replacement.getText().toString();
++            if (!newPin.matches("[0-9]{4}")) {
++                replacement.setError("پین باید دقیقاً ۴ رقم باشد");
++                return;
++            }
++            if (!newPin.equals(confirmation.getText().toString())) {
++                confirmation.setError("تکرار پین با پین جدید یکسان نیست");
++                return;
++            }
++
++            ContentValues values = new ContentValues();
++            values.put("pin_hash", PinSecurity.hashPin(newPin));
++            int updated = dbHelper.getWritableDatabase().update(
++                    "settings", values, "id = 1 AND pin_hash = ?", new String[]{savedHash});
++            if (updated == 1) {
++                dialog.dismiss();
++                showMessage("پین تغییر کرد");
++            } else {
++                showMessage("ذخیرهٔ پین انجام نشد");
++            }
++        });
++    }
++
++    private String readPinHash() {
++        try (Cursor cursor = dbHelper.getReadableDatabase().rawQuery(
++                "SELECT pin_hash FROM settings WHERE id = 1", null)) {
++            return cursor.moveToFirst() ? cursor.getString(0) : null;
++        }
++    }
++
++    private EditText addPinField(LinearLayout fields, String hint) {
++        EditText input = new EditText(this);
++        input.setHint(hint);
++        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
++        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
++        input.setSaveEnabled(false);
++        fields.addView(input);
++        return input;
++    }
++
++    private void showMessage(String message) {
++        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
++    }
++
++    @Override
++    protected void onDestroy() {
++        dbHelper.close();
++        super.onDestroy();
++    }
++}
+diff --git a/app/src/main/java/com/example/hesabak/ThemedActivity.java b/app/src/main/java/com/example/hesabak/ThemedActivity.java
+new file mode 100644
+index 0000000..d456a8d
+--- /dev/null
++++ b/app/src/main/java/com/example/hesabak/ThemedActivity.java
+@@ -0,0 +1,52 @@
++package com.example.hesabak;
++
++import android.app.Activity;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.content.res.Configuration;
++
++abstract class ThemedActivity extends Activity {
++    private static final String THEME = "theme";
++    static final int DARK = 0;
++    static final int LIGHT = 1;
++    static final int SYSTEM = 2;
++
++    private int appliedTheme;
++
++    @Override
++    protected void attachBaseContext(Context context) {
++        appliedTheme = themePreferences(context).getInt(THEME, DARK);
++        super.attachBaseContext(context);
++        if (appliedTheme != SYSTEM) {
++            Configuration override = new Configuration();
++            override.uiMode = appliedTheme == LIGHT
++                    ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES;
++            applyOverrideConfiguration(override);
++        }
++    }
++
++    @Override
++    protected void onResume() {
++        super.onResume();
++        refreshTheme();
++    }
++
++    final int selectedTheme() {
++        return themePreferences(this).getInt(THEME, DARK);
++    }
++
++    final void selectTheme(int theme) {
++        themePreferences(this).edit().putInt(THEME, theme).apply();
++        refreshTheme();
++    }
++
++    private void refreshTheme() {
++        if (selectedTheme() != appliedTheme) {
++            recreate();
++        }
++    }
++
++    private static SharedPreferences themePreferences(Context context) {
++        return context.getSharedPreferences("appearance", Context.MODE_PRIVATE);
++    }
++}
+diff --git a/app/src/main/java/com/example/hesabak/TransactionActivity.java b/app/src/main/java/com/example/hesabak/TransactionActivity.java
+index a2c0f49..5fb2af7 100644
+--- a/app/src/main/java/com/example/hesabak/TransactionActivity.java
++++ b/app/src/main/java/com/example/hesabak/TransactionActivity.java
+@@ -1,7 +1,6 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.content.ContentValues;
+ import android.database.Cursor;
+ import android.database.sqlite.SQLiteDatabase;
+@@ -18,7 +17,7 @@ import java.text.SimpleDateFormat;
+ import java.util.Calendar;
+ import java.util.Locale;
+ 
+-public class TransactionActivity extends Activity {
++public class TransactionActivity extends ThemedActivity {
+ 
+     EditText etAmount, etTitle, etNotes;
+     RadioButton rbIncome, rbExpense;
+diff --git a/app/src/main/java/com/example/hesabak/TransactionsActivity.java b/app/src/main/java/com/example/hesabak/TransactionsActivity.java
+index 62f5095..b523f9c 100644
+--- a/app/src/main/java/com/example/hesabak/TransactionsActivity.java
++++ b/app/src/main/java/com/example/hesabak/TransactionsActivity.java
+@@ -1,7 +1,6 @@
+ 
+ package com.example.hesabak;
+ 
+-import android.app.Activity;
+ import android.app.AlertDialog;
+ import android.content.Intent;
+ import android.database.Cursor;
+@@ -25,7 +24,7 @@ import java.util.ArrayList;
+ import android.icu.util.Calendar;
+ import java.util.List;
+ 
+-public class TransactionsActivity extends Activity {
++public class TransactionsActivity extends ThemedActivity {
+ 
+     EditText etSearch;
+     Spinner spCategory, spDate, spType;
+diff --git a/app/src/main/res/drawable/ic_settings.xml b/app/src/main/res/drawable/ic_settings.xml
+new file mode 100644
+index 0000000..f1af6f0
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_settings.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp"
++    android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="@color/primary"
++        android:pathData="M19.43,12.98c0.04,-0.32 0.07,-0.65 0.07,-0.98s-0.03,-0.66 -0.08,-0.98l2.11,-1.65 -2,-3.46 -2.49,1a7.3,7.3 0,0 0,-1.69 -0.98L15,3h-6l-0.35,2.93a7.3,7.3 0,0 0,-1.69 0.98l-2.49,-1 -2,3.46 2.11,1.65c-0.05,0.32 -0.08,0.65 -0.08,0.98s0.03,0.66 0.08,0.98l-2.11,1.65 2,3.46 2.49,-1c0.51,0.4 1.08,0.73 1.69,0.98L9,21h6l0.35,-2.93a7.3,7.3 0,0 0,1.69 -0.98l2.49,1 2,-3.46zM12,15a3,3 0,1 1,0 -6,3 3,0 0,1 0,6z"/>
++</vector>
+diff --git a/app/src/main/res/layout/activity_main.xml b/app/src/main/res/layout/activity_main.xml
+index 3e195eb..e8d98de 100644
+--- a/app/src/main/res/layout/activity_main.xml
++++ b/app/src/main/res/layout/activity_main.xml
+@@ -46,16 +46,14 @@
+                     android:layout_marginTop="5dp"/>
+             </LinearLayout>
+ 
+-            <TextView
+-                android:layout_width="wrap_content"
+-                android:layout_height="49dp"
+-                android:gravity="center"
+-                android:text="HESABAK"
+-                android:textSize="17sp"
+-                android:paddingHorizontal="10dp"
+-                android:textStyle="bold"
+-                android:textColor="@color/primary"
+-                android:background="@drawable/dashboard_card_bg"/>
++            <ImageButton
++                android:id="@+id/btnSettings"
++                android:layout_width="48dp"
++                android:layout_height="48dp"
++                android:background="?android:attr/selectableItemBackgroundBorderless"
++                android:contentDescription="تنظیمات"
++                android:src="@drawable/ic_settings"
++                android:tint="@color/primary"/>
+         </LinearLayout>
+ 
+         <!-- BALANCE CARD -->
+diff --git a/app/src/main/res/layout/activity_pin.xml b/app/src/main/res/layout/activity_pin.xml
+index 9b7954f..07772a6 100644
+--- a/app/src/main/res/layout/activity_pin.xml
++++ b/app/src/main/res/layout/activity_pin.xml
+@@ -79,7 +79,7 @@
+                 android:layout_marginTop="12dp"
+                 android:minHeight="52dp"
+                 android:text="@string/pin_action_login"
+-                android:textColor="@color/bg"
++                android:textColor="@color/on_pin_primary"
+                 android:textSize="16sp"
+                 android:textStyle="bold"
+                 app:backgroundTint="@color/primary"
+diff --git a/app/src/main/res/layout/activity_settings.xml b/app/src/main/res/layout/activity_settings.xml
+new file mode 100644
+index 0000000..2ce8948
+--- /dev/null
++++ b/app/src/main/res/layout/activity_settings.xml
+@@ -0,0 +1,63 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:background="@color/bg"
++    android:fitsSystemWindows="true"
++    android:layoutDirection="rtl">
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="vertical"
++        android:padding="24dp">
++
++        <Button
++            android:id="@+id/settingsBack"
++            style="?android:attr/borderlessButtonStyle"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:text="بازگشت"
++            android:textColor="@color/primary"/>
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="12dp"
++            android:layout_marginBottom="20dp"
++            android:text="تنظیمات"
++            android:textColor="@color/text_primary"
++            android:textSize="28sp"
++            android:textStyle="bold"/>
++
++        <Button
++            android:id="@+id/settingsPin"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:minHeight="56dp"
++            android:background="@drawable/dashboard_card_bg"
++            android:text="تغییر پین"
++            android:textColor="@color/text_primary"/>
++
++        <Button
++            android:id="@+id/settingsRecovery"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="12dp"
++            android:minHeight="56dp"
++            android:background="@drawable/dashboard_card_bg"
++            android:text="ساخت کد بازیابی تازه"
++            android:textColor="@color/text_primary"/>
++
++        <Button
++            android:id="@+id/settingsTheme"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="12dp"
++            android:minHeight="56dp"
++            android:background="@drawable/dashboard_card_bg"
++            android:text="تم برنامه"
++            android:textColor="@color/text_primary"/>
++
++    </LinearLayout>
++</ScrollView>
+diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
+new file mode 100644
+index 0000000..997602c
+--- /dev/null
++++ b/app/src/main/res/values-night/colors.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="black">#FF000000</color>
++    <color name="white">#FFFFFFFF</color>
++    <color name="bg">#0B1020</color>
++    <color name="surface">#151E31</color>
++    <color name="surface_alt">#202B43</color>
++    <color name="primary">#8B7CFF</color>
++    <color name="income">#35D39A</color>
++    <color name="expense">#FF6B7A</color>
++    <color name="text_primary">#F5F7FF</color>
++    <color name="text_secondary">#9AA6BD</color>
++    <color name="border">#283650</color>
++    <color name="on_pin_primary">#0B1020</color>
++</resources>
+\ No newline at end of file
+diff --git a/app/src/main/res/values/colors.xml b/app/src/main/res/values/colors.xml
+index 99066e4..e9db744 100644
+--- a/app/src/main/res/values/colors.xml
++++ b/app/src/main/res/values/colors.xml
+@@ -2,13 +2,14 @@
+ <resources>
+     <color name="black">#FF000000</color>
+     <color name="white">#FFFFFFFF</color>
+-    <color name="bg">#0B1020</color>
+-    <color name="surface">#151E31</color>
+-    <color name="surface_alt">#202B43</color>
+-    <color name="primary">#8B7CFF</color>
+-    <color name="income">#35D39A</color>
+-    <color name="expense">#FF6B7A</color>
+-    <color name="text_primary">#F5F7FF</color>
+-    <color name="text_secondary">#9AA6BD</color>
+-    <color name="border">#283650</color>
++    <color name="bg">#F6F5FB</color>
++    <color name="surface">#FFFFFF</color>
++    <color name="surface_alt">#EFEDF8</color>
++    <color name="primary">#5742C7</color>
++    <color name="income">#087752</color>
++    <color name="expense">#B4233D</color>
++    <color name="text_primary">#19162B</color>
++    <color name="text_secondary">#554F68</color>
++    <color name="border">#DAD4E8</color>
++    <color name="on_pin_primary">#FFFFFF</color>
+ </resources>
+\ No newline at end of file

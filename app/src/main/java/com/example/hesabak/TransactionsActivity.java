@@ -1,9 +1,7 @@
 
 package com.example.hesabak;
 
-import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -22,13 +20,11 @@ import android.widget.Toast;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
+import android.icu.util.Calendar;
 import java.util.List;
-import java.util.Locale;
 
-public class TransactionsActivity extends Activity {
+public class TransactionsActivity extends ThemedActivity {
 
     EditText etSearch;
     Spinner spCategory, spDate, spType;
@@ -43,8 +39,6 @@ public class TransactionsActivity extends Activity {
     String startCustomDate;
     String endCustomDate;
 
-    SimpleDateFormat sdf =
-            new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
     String[] categories = {
             "همه دسته‌ها",
@@ -126,12 +120,12 @@ public class TransactionsActivity extends Activity {
         setupSpinner(spDate, periods);
         setupSpinner(spType, types);
 
-        String today = sdf.format(Calendar.getInstance().getTime());
+        String today = SolarDate.toIso(SolarDate.today());
         startCustomDate = today;
         endCustomDate = today;
 
-        btnStartDate.setText("از: " + today);
-        btnEndDate.setText("تا: " + today);
+        btnStartDate.setText("از: " + SolarDate.format(today));
+        btnEndDate.setText("تا: " + SolarDate.format(today));
 
         android.widget.AdapterView.OnItemSelectedListener listener =
                 new android.widget.AdapterView.OnItemSelectedListener() {
@@ -208,53 +202,22 @@ public class TransactionsActivity extends Activity {
 
     private void selectCustomDate(boolean isStart) {
 
-        Calendar calendar = Calendar.getInstance();
-
-        String current = isStart
-                ? startCustomDate : endCustomDate;
-
-        String[] parts = current.split("-");
-
-        calendar.set(
-                Integer.parseInt(parts[0]),
-                Integer.parseInt(parts[1]) - 1,
-                Integer.parseInt(parts[2]));
-
-        new DatePickerDialog(
-                this,
-                (view, year, month, day) -> {
-
-                    calendar.set(year, month, day);
-                    String result = sdf.format(
-                            calendar.getTime());
-
-                    if (isStart) {
-                        startCustomDate = result;
-                        btnStartDate.setText("از: " + result);
-                    } else {
-                        endCustomDate = result;
-                        btnEndDate.setText("تا: " + result);
-                    }
-
-                    loadTransactions();
-                },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
-        ).show();
+        String current = isStart ? startCustomDate : endCustomDate;
+        SolarDate.pick(this, current, result -> {
+            if (isStart) {
+                startCustomDate = result;
+                btnStartDate.setText("از: " + SolarDate.format(result));
+            } else {
+                endCustomDate = result;
+                btnEndDate.setText("تا: " + SolarDate.format(result));
+            }
+            loadTransactions();
+        });
     }
 
     private String[] getDateRange() {
-
-        Calendar start = Calendar.getInstance();
-        Calendar end = Calendar.getInstance();
-
-        start.set(Calendar.HOUR_OF_DAY, 0);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
-
-        end.setTimeInMillis(start.getTimeInMillis());
+        Calendar start = SolarDate.today();
+        Calendar end = (Calendar) start.clone();
 
         int period = spDate.getSelectedItemPosition();
 
@@ -291,26 +254,12 @@ public class TransactionsActivity extends Activity {
                 return null;
 
             case 6: // Custom, inclusive of end date
-                Calendar customEnd = Calendar.getInstance();
-                String[] dateParts = endCustomDate.split("-");
-                customEnd.clear();
-                customEnd.set(
-                        Integer.parseInt(dateParts[0]),
-                        Integer.parseInt(dateParts[1]) - 1,
-                        Integer.parseInt(dateParts[2]));
-
+                Calendar customEnd = SolarDate.fromIso(endCustomDate);
                 customEnd.add(Calendar.DAY_OF_MONTH, 1);
-
-                return new String[]{
-                        startCustomDate,
-                        sdf.format(customEnd.getTime())
-                };
+                return new String[]{startCustomDate, SolarDate.toIso(customEnd)};
         }
 
-        return new String[]{
-                sdf.format(start.getTime()),
-                sdf.format(end.getTime())
-        };
+        return new String[]{SolarDate.toIso(start), SolarDate.toIso(end)};
     }
 
     private void loadTransactions() {

@@ -1,7 +1,6 @@
 
 package com.example.hesabak;
 
-import android.app.Activity;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
@@ -16,11 +15,10 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import android.icu.util.Calendar;
 import java.util.Locale;
 
-public class ReportsActivity extends Activity {
+public class ReportsActivity extends ThemedActivity {
 
     Spinner spReportPeriod;
     TextView tvReportIncome, tvReportExpense;
@@ -141,11 +139,7 @@ public class ReportsActivity extends Activity {
     // Get selected date range
     private String[] getDateRange() {
 
-        Calendar start = Calendar.getInstance();
-        start.set(Calendar.HOUR_OF_DAY, 0);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
+        Calendar start = SolarDate.today();
 
         Calendar end = (Calendar) start.clone();
 
@@ -172,12 +166,9 @@ public class ReportsActivity extends Activity {
             end.add(Calendar.YEAR, 1);
         }
 
-        SimpleDateFormat sdf =
-                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-
         return new String[]{
-                sdf.format(start.getTime()),
-                sdf.format(end.getTime())
+                SolarDate.toIso(start),
+                SolarDate.toIso(end)
         };
     }
 

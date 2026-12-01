@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Hesabak</string>
+    <string name="pin_screen_app_name">حسابک</string>
+    <string name="pin_prompt_login">پین چهاررقمی‌تان را وارد کنید</string>
+    <string name="pin_prompt_setup">یک پین چهاررقمی برای حسابک تعیین کنید</string>
+    <string name="pin_entry_hint">••••</string>
+    <string name="pin_action_login">ورود</string>
+    <string name="pin_action_setup">تعیین پین</string>
+    <string name="pin_action_recover">پین را فراموش کرده‌اید؟</string>
 </resources>
